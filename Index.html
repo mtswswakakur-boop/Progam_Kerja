@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Manajemen Madrasah (SIMM)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Gaya Scrollbar Custom Keren -->
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 20px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            .print-area, .print-area * { visibility: visible; }
+            .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .print-header { display: block !important; }
+            .no-print { display: none !important; }
+            table th, table td { border: 1px solid #333 !important; padding: 8px !important; color: #000 !important; font-size: 12px; }
+            table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 antialiased selection:bg-primary-100">
+
+    <!-- NOTIFIKASI TOAST CUSTOM -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app" class="flex h-full overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="hidden w-64 bg-slate-950 text-slate-300 flex-col flex-shrink-0 transition-all duration-300 border-r border-slate-800">
+            <!-- Sidebar Header -->
+            <div class="h-16 flex items-center justify-between px-4 bg-slate-900 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div id="sidebar-logo-container" class="w-9 h-9 flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden rounded-lg">🕌</div>
+                    <span class="font-bold text-white tracking-wide text-sm truncate" id="sidebar-school-name">MTsS WALI SONGO</span>
+                </div>
+            </div>
+
+            <!-- Profile Info Ringkas -->
+            <div class="p-4 border-b border-slate-800 bg-slate-900/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold overflow-hidden" id="user-avatar-container">
+                        <img id="user-avatar-img" class="w-full h-full object-cover hidden" src="" alt="Avatar">
+                        <span id="user-avatar-text">U</span>
+                    </div>
+                    <div class="overflow-hidden">
+                        <h4 class="font-semibold text-white text-sm truncate" id="user-display-name">Nama User</h4>
+                        <p class="text-xs text-slate-400 truncate" id="user-display-role">Role</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 overflow-y-auto p-4 space-y-1" id="nav-menu">
+                <!-- Diisi secara dinamis via JS -->
+            </nav>
+
+            <!-- Sidebar Footer / Keluar -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950">
+                <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-400 hover:bg-slate-900 rounded-lg transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            
+            <!-- HEADER -->
+            <header id="main-header" class="hidden h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-10 flex-shrink-0 shadow-sm">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <div>
+                        <h2 class="text-sm text-slate-400 font-medium tracking-wide uppercase" id="current-page-subtitle">Sistem Informasi</h2>
+                        <h2 class="text-lg font-bold text-slate-800 leading-tight" id="current-page-title">Dashboard</h2>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- Penanda Mode Sistem -->
+                    <div class="flex items-center gap-2 px-3.5 py-1.5 bg-yellow-50 text-yellow-800 text-xs font-semibold rounded-full border border-yellow-200 shadow-sm" id="system-mode-indicator">
+                        <span class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse"></span>
+                        <span>Mode Demo (LocalStorage)</span>
+                    </div>
+
+                    <!-- Tombol Konfigurasi GAS (Hanya Terlihat untuk Admin/Operator) -->
+                    <button id="config-gas-btn" onclick="openConfigModal()" class="hidden flex items-center gap-1.5 px-3 py-2 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs font-semibold rounded-xl border border-slate-200 shadow-sm transition-all">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span>Pengaturan & GAS</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- CORE VIEWPORTS -->
+            <div class="flex-1 overflow-y-auto p-6" id="main-view-container">
+                
+                <!-- LOGIN SCREEN -->
+                <div id="view-login" class="h-full flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-tr from-slate-900 via-emerald-950 to-slate-900 relative">
+                    <div class="absolute w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl top-10 left-10"></div>
+                    <div class="absolute w-96 h-96 rounded-full bg-primary-500/10 blur-3xl bottom-10 right-10"></div>
+
+                    <div class="max-w-md w-full space-y-8 bg-white/95 backdrop-blur-md p-10 rounded-3xl shadow-2xl border border-slate-100 relative z-10 transition-transform hover:scale-[1.01] duration-300">
+                        <div class="text-center">
+                            <div class="mx-auto h-20 w-20 bg-emerald-50 text-emerald-600 rounded-3xl flex items-center justify-center shadow-inner text-4xl overflow-hidden" id="login-logo-container">
+                                🕌
+                            </div>
+                            <h2 class="mt-6 text-3xl font-black text-slate-900 tracking-tight" id="login-school-name">MTsS WALI SONGO</h2>
+                            <p class="mt-2 text-sm text-slate-500" id="login-welcome-text">Portal Layanan Administrasi Terpadu</p>
+                        </div>
+                        
+                        <form class="mt-8 space-y-6" onsubmit="handleLogin(event)">
+                            <div class="rounded-md space-y-4">
+                                <div>
+                                    <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
+                                    <input id="login-username" name="username" type="text" required class="appearance-none rounded-xl relative block w-full px-4 py-3 border border-slate-200 placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-sm bg-slate-50/50" placeholder="Username (contoh: kepalaxxxx)">
+                                </div>
+                                <div>
+                                    <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+                                    <input id="login-password" name="password" type="password" required class="appearance-none rounded-xl relative block w-full px-4 py-3 border border-slate-200 placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-sm bg-slate-50/50" placeholder="Password (Bebas pada mode demo)">
+                                </div>
+                            </div>
+
+                            <div>
+                                <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all duration-150 transform hover:-translate-y-0.5">
+                                    Masuk Ke Aplikasi
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- Informasi Akun Demo Multi-Jabatan -->
+                        <div class="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-100 text-xs space-y-2 max-h-48 overflow-y-auto">
+                            <p class="font-bold text-slate-700 flex items-center gap-1">
+                                <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <span>Akun Demo Berdasarkan Jabatan:</span>
+                            </p>
+                            <div class="grid grid-cols-2 gap-2 text-slate-600">
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Kepala (Admin):</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">kepalaxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Kurikulum:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">kurikulumxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Kesiswaan:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">kesiswaanxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Humas:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">humasxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Sarpras:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">sarprasxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Tata Usaha:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">tuxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Operator:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">operatorxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Bendahara:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">bendaharaxxxx</code></div>
+                                <div class="p-1.5 bg-white rounded border border-slate-100"><strong>Personalia:</strong><br><code class="bg-slate-100 px-1 py-0.5 rounded text-primary-600 font-bold">personaliaxxxx</code></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 1: DASHBOARD -->
+                <div id="view-dashboard" class="hidden space-y-6">
+                    <!-- Filter Bulan & Tahun -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm">Rentang Waktu Analisis</h4>
+                            <p class="text-xs text-slate-500" id="dashboard-scope-desc">Saring ringkasan capaian kinerja dan grafik berdasarkan periode tertentu</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <label for="filter-db-bulan" class="text-xs font-semibold text-slate-500">Bulan</label>
+                                <select id="filter-db-bulan" onchange="renderDashboard()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 font-semibold">
+                                    <option value="Semua">Semua Bulan</option>
+                                    <option value="Juli">Juli</option>
+                                    <option value="Agustus">Agustus</option>
+                                    <option value="September">September</option>
+                                    <option value="Oktober">Oktober</option>
+                                    <option value="November">November</option>
+                                    <option value="Desember">Desember</option>
+                                    <option value="Januari">Januari</option>
+                                    <option value="Februari">Februari</option>
+                                    <option value="Maret">Maret</option>
+                                    <option value="April">April</option>
+                                    <option value="Mei">Mei</option>
+                                    <option value="Juni">Juni</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label for="filter-db-tahun" class="text-xs font-semibold text-slate-500">Tahun</label>
+                                <select id="filter-db-tahun" onchange="renderDashboard()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 font-semibold">
+                                    <option value="Semua">Semua Tahun</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        <!-- Stat Card 1 -->
+                        <div class="bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow rounded-2xl border border-slate-200 p-6 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Program Kerja</p>
+                                <p class="mt-1 text-3xl font-black text-slate-900" id="stat-total-prog">0</p>
+                            </div>
+                            <div class="p-3.5 bg-indigo-50 text-indigo-600 rounded-2xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                            </div>
+                        </div>
+                        <!-- Stat Card 2 -->
+                        <div class="bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow rounded-2xl border border-slate-200 p-6 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Program Selesai</p>
+                                <p class="mt-1 text-3xl font-black text-emerald-600" id="stat-selesai-prog">0</p>
+                            </div>
+                            <div class="p-3.5 bg-emerald-50 text-emerald-600 rounded-2xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                        <!-- Stat Card 3 -->
+                        <div class="bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow rounded-2xl border border-slate-200 p-6 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Program Berjalan</p>
+                                <p class="mt-1 text-3xl font-black text-amber-600" id="stat-berjalan-prog">0</p>
+                            </div>
+                            <div class="p-3.5 bg-amber-50 text-amber-600 rounded-2xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                        <!-- Stat Card 4 -->
+                        <div class="bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow rounded-2xl border border-slate-200 p-6 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Rata-Rata Capaian</p>
+                                <p class="mt-1 text-3xl font-black text-emerald-700" id="stat-capaian-rate">0%</p>
+                            </div>
+                            <div class="p-3.5 bg-emerald-50 text-emerald-700 rounded-2xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts & Recent Activity -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Chart Area -->
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 lg:col-span-2 shadow-sm">
+                            <h3 class="font-bold text-slate-800 text-base mb-4" id="chart-title">Grafik Capaian Kinerja per Bidang (%)</h3>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="chartCapaianBidang"></canvas>
+                            </div>
+                        </div>
+                        <!-- Latest Realization Activity -->
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                            <h3 class="font-bold text-slate-800 text-base mb-4">Realisasi & Bukti Terbaru</h3>
+                            <div class="flex-1 overflow-y-auto max-h-64 space-y-4 shadow-inner p-1 rounded-lg custom-scrollbar bg-slate-50/50" id="recent-activities-list">
+                                <!-- Dinamis via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: KURIKULUM -->
+                <div id="view-kurikulum" class="hidden space-y-6">
+                    <div class="flex justify-between items-center flex-wrap gap-4">
+                        <h3 class="text-lg font-bold text-slate-800">Manajemen Program Kerja & Realisasi - Kurikulum</h3>
+                        <button id="add-btn-kurikulum" onclick="openAddProgramModal('Kurikulum')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Kerja Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Kurikulum -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-kurikulum" oninput="renderKurikulumTable()" placeholder="Cari kegiatan kurikulum..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden max-h-[600px] overflow-y-auto custom-scrollbar">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                    <tr>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">ID</th>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Program Kerja</th>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Kegiatan</th>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Bulan</th>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Indikator</th>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase">Status</th>
+                                        <th class="px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100" id="table-kurikulum-body">
+                                    <!-- Dinamis via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: KESISWAAN -->
+                <div id="view-kesiswaan" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Pembinaan Kesiswaan</h3>
+                        <button id="add-btn-kesiswaan" onclick="openAddProgramModal('Kesiswaan')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Kesiswaan Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Kesiswaan -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-kesiswaan" oninput="renderKesiswaanSection()" placeholder="Cari kegiatan kesiswaan..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Program OSIM</h4>
+                            <div class="space-y-2 text-sm overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-osim"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Ekstrakurikuler</h4>
+                            <div class="space-y-2 text-sm overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-ekstra"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Prestasi</h4>
+                            <div class="space-y-2 text-sm overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-prestasi"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Program Lainnya</h4>
+                            <div class="space-y-2 text-sm overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-kesiswaan-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 4: HUMAS -->
+                <div id="view-humas" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Hubungan Masyarakat</h3>
+                        <button id="add-btn-humas" onclick="openAddProgramModal('Humas')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Humas Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Humas -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-humas" oninput="renderHumasSection()" placeholder="Cari kegiatan humas..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                🤝 <span>Kerja Sama (MoU)</span>
+                            </h4>
+                            <div class="space-y-3 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-kerjasama"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                📸 <span>Dokumentasi Kegiatan</span>
+                            </h4>
+                            <div class="space-y-3 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-dokumentasi"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                📂 <span>Program Humas Lainnya</span>
+                            </h4>
+                            <div class="space-y-3 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-humas-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 5: SARPRAS -->
+                <div id="view-sarpras" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Sarana & Prasarana</h3>
+                        <button id="add-btn-sarpras" onclick="openAddProgramModal('Sarpras')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Sarpras Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Sarpras -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-sarpras" oninput="renderSarprasSection()" placeholder="Cari kegiatan sarpras..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Inventaris Madrasah</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-inventaris"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Pemeliharaan & Rehab</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-pemeliharaan"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Program Sarpras Lainnya</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-sarpras-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 6: TATA USAHA -->
+                <div id="view-tu" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Administrasi Tata Usaha</h3>
+                        <button id="add-btn-tu" onclick="openAddProgramModal('TU')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program TU Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian TU -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-tu" oninput="renderTUSection()" placeholder="Cari kegiatan tata usaha..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                <span class="p-1.5 bg-blue-50 text-blue-600 rounded">In</span>
+                                <span>Surat Masuk</span>
+                            </h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-surat-masuk"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                <span class="p-1.5 bg-green-50 text-green-600 rounded">Out</span>
+                                <span>Surat Keluar</span>
+                            </h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-surat-keluar"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                <span class="p-1.5 bg-purple-50 text-purple-600 rounded">Bio</span>
+                                <span>Buku Induk Siswa</span>
+                            </h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-buku-induk"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2 border-b pb-2 flex-shrink-0">
+                                <span class="p-1.5 bg-slate-50 text-slate-600 rounded">Etc</span>
+                                <span>Program TU Lainnya</span>
+                            </h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-tu-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 7: OPERATOR -->
+                <div id="view-operator" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Sistem Data Madrasah (Operator)</h3>
+                        <button id="add-btn-operator" onclick="openAddProgramModal('Operator')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Operator Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Operator -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-operator" oninput="renderOperatorSection()" placeholder="Cari kegiatan operator..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Monitoring EMIS</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-emis"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">SIMPATIKA</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-simpatika"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Asesmen / ARD</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-ard"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Program Lainnya</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-operator-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 8: BENDAHARA -->
+                <div id="view-bendahara" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Keuangan Madrasah</h3>
+                        <button id="add-btn-bendahara" onclick="openAddProgramModal('Bendahara')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Keuangan Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Bendahara -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-bendahara" oninput="renderBendaharaSection()" placeholder="Cari kegiatan keuangan..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">RKAM</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-rkam"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Realisasi BOS</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-bos"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">SPJ Keuangan</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-spj"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Keuangan Lainnya</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-bendahara-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 9: PERSONALIA -->
+                <div id="view-personalia" class="hidden space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Data GTK & Kepegawaian</h3>
+                        <button id="add-btn-personalia" onclick="openAddProgramModal('Personalia')" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            <span>Program Personalia Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Pencarian Personalia -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-personalia" oninput="renderPersonaliaSection()" placeholder="Cari kegiatan kepegawaian..." class="w-full text-sm bg-transparent outline-none text-slate-700">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Data GTK</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-gtk"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Absensi</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-absensi"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">SKP & Kinerja GTK</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-skp"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[520px]">
+                            <h4 class="font-bold text-slate-800 mb-3 border-b pb-2 flex-shrink-0">Program Lainnya</h4>
+                            <div class="space-y-2 overflow-y-auto flex-1 pr-1 custom-scrollbar" id="list-personalia-lainnya"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 10: REKAP LAPORAN (NEW) -->
+                <div id="view-rekap" class="hidden space-y-6">
+                    <div class="flex justify-between items-center flex-wrap gap-4 no-print">
+                        <h3 class="text-lg font-bold text-slate-800">Rekap Laporan Program Kerja</h3>
+                        <div class="flex gap-2">
+                            <button onclick="downloadCSV()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                <span>Unduh CSV (Excel)</span>
+                            </button>
+                            <button onclick="printRekap()" class="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-900 transition-colors text-sm font-medium flex items-center gap-1.5 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                                <span>Cetak PDF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-4 no-print">
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-semibold text-slate-500">Filter Bulan:</label>
+                            <select id="filter-rekap-bulan" onchange="renderRekapTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-primary-500/20">
+                                <option value="Semua">Semua Bulan</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-semibold text-slate-500">Filter Bidang:</label>
+                            <select id="filter-rekap-bidang" onchange="renderRekapTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-primary-500/20">
+                                <option value="Semua">Semua Bidang</option>
+                                <option value="Kurikulum">Kurikulum</option>
+                                <option value="Kesiswaan">Kesiswaan</option>
+                                <option value="Humas">Humas</option>
+                                <option value="Sarpras">Sarpras</option>
+                                <option value="TU">Tata Usaha</option>
+                                <option value="Operator">Operator</option>
+                                <option value="Bendahara">Bendahara</option>
+                                <option value="Personalia">Personalia</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden print-area" id="print-area-rekap">
+                        <div class="hidden print-header mb-4 text-center pt-8">
+                            <h2 class="text-2xl font-bold uppercase" id="print-title-school"></h2>
+                            <h3 class="text-lg font-semibold mt-1">Laporan Rekapitulasi Program Kerja</h3>
+                            <p class="text-sm text-gray-600 mt-1" id="print-subtitle"></p>
+                            <div class="mt-4 border-b-2 border-slate-800"></div>
+                        </div>
+                        <div class="overflow-x-auto max-h-[600px] overflow-y-auto custom-scrollbar">
+                            <table class="w-full text-left border-collapse" id="rekapTable">
+                                <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                    <tr>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-r border-slate-200">No.</th>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-r border-slate-200">Bidang</th>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-r border-slate-200">Program / Kategori</th>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-r border-slate-200">Kegiatan</th>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-r border-slate-200">Target Bulan</th>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-r border-slate-200">Indikator</th>
+                                        <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Realisasi & Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100" id="table-rekap-body">
+                                    <!-- Dinamis -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL 1: ADD PROGRAM KERJA -->
+    <div id="modal-add-program" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col">
+            <div class="bg-slate-900 px-6 py-4 flex items-center justify-between">
+                <h3 id="modal-program-title" class="text-white font-bold text-lg">Tambah Program Kerja Baru</h3>
+                <button onclick="closeModal('modal-add-program')" class="text-slate-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="handleSaveProgram(event)" class="p-6 space-y-4">
+                <input type="hidden" id="form-program-id">
+                <input type="hidden" id="form-program-bidang">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Bidang Kerja</label>
+                    <input type="text" id="form-program-bidang-display" disabled class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-500 font-medium text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Program (Kategori)</label>
+                    <select id="form-program-nama" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm bg-white">
+                        <!-- Dinamis -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Kegiatan Detail</label>
+                    <textarea id="form-program-kegiatan" required rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm" placeholder="Deskripsi aktivitas..."></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Target Bulan</label>
+                        <select id="form-program-bulan" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm">
+                            <option value="Juli">Juli</option>
+                            <option value="Agustus">Agustus</option>
+                            <option value="September">September</option>
+                            <option value="Oktober">Oktober</option>
+                            <option value="November">November</option>
+                            <option value="Desember">Desember</option>
+                            <option value="Januari">Januari</option>
+                            <option value="Februari">Februari</option>
+                            <option value="Maret">Maret</option>
+                            <option value="April">April</option>
+                            <option value="Mei">Mei</option>
+                            <option value="Juni">Juni</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Indikator Terlaksana</label>
+                        <input type="text" id="form-program-indikator" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm" placeholder="Target / Parameter">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('modal-add-program')" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-700">Simpan Program</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRM DELETE -->
+    <div id="modal-delete" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl overflow-hidden flex flex-col p-6 text-center">
+            <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Hapus Program Kerja?</h3>
+            <p class="text-sm text-slate-500 mb-6">Anda yakin ingin menghapus kegiatan <strong id="delete-program-name" class="text-slate-700"></strong>? Data realisasi terkait juga akan dihapus permanen.</p>
+            <input type="hidden" id="delete-program-id">
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('modal-delete')" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50 w-full">Batal</button>
+                <button onclick="confirmDeleteProgram()" class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 w-full">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: INPUT REALISASI & DOKUMEN -->
+    <div id="modal-realisasi" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden flex flex-col">
+            <div class="bg-slate-900 px-6 py-4 flex items-center justify-between">
+                <h3 class="text-white font-bold text-lg">Input Realisasi & Upload Bukti</h3>
+                <button onclick="closeModal('modal-realisasi')" class="text-slate-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="handleSaveRealisasi(event)" class="p-6 space-y-4">
+                <input type="hidden" id="form-realisasi-program-id">
+                
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <p class="text-xs font-semibold text-slate-500 uppercase">Program/Kegiatan:</p>
+                    <h4 class="font-bold text-slate-800 text-sm mt-0.5" id="realisasi-program-title">Nama Program</h4>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Tanggal Realisasi</label>
+                        <input type="date" id="form-realisasi-tanggal" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Persentase Capaian</label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <input type="number" id="form-realisasi-persentase" required min="1" max="100" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500" placeholder="100">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400 text-sm">%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Status Ketercapaian</label>
+                    <select id="form-realisasi-status" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="Selesai">Selesai (Terlaksana Penuh)</option>
+                        <option value="Berjalan">Berjalan (Sedang Proses)</option>
+                    </select>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Unggah Bukti File (PDF/Gambar)</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-lg">
+                        <div class="space-y-1 text-center">
+                            <svg class="mx-auto h-12 w-12 text-slate-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <div class="flex text-sm text-slate-600 justify-center">
+                                <label for="form-realisasi-file" class="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500">
+                                    <span>Pilih Berkas File</span>
+                                    <input id="form-realisasi-file" name="file" type="file" class="sr-only" onchange="handleFileSelected(this)">
+                                </label>
+                            </div>
+                            <p class="text-xs text-slate-500" id="file-upload-status">PDF atau Gambar hingga 5MB</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('modal-realisasi')" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-700">Simpan Realisasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: PENGATURAN ADMIN (TERMASUK FOTO & LOGO) -->
+    <div id="modal-config" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 px-6 py-4 flex items-center justify-between">
+                <h3 class="text-white font-bold text-lg">Pengaturan Sistem & Integrasi</h3>
+                <button onclick="closeModal('modal-config')" class="text-slate-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-6 text-sm">
+                
+                <!-- PENGATURAN TAMPILAN (NAMA & LOGO) -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-slate-800 text-base mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Tampilan & Logo Aplikasi
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap Madrasah</label>
+                            <input type="text" id="config-school-name" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Singkat (Sidebar)</label>
+                            <input type="text" id="config-short-name" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-500">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Logo Aplikasi (URL Gambar ATAU Emoji)</label>
+                            <input type="text" id="config-logo" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary-500" placeholder="Contoh URL: https://... atau Emoji: 🕌">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button onclick="saveAppConfig()" class="px-4 py-2 bg-slate-800 text-white font-semibold text-xs rounded-lg hover:bg-slate-900 transition-colors shadow-sm">Simpan Tampilan</button>
+                    </div>
+                </div>
+
+                <!-- PENGATURAN FOTO GURU -->
+                <div class="space-y-3 pt-4 border-t border-slate-100">
+                    <h4 class="font-bold text-slate-800 text-base mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        Pengaturan Foto Profil Guru / Pengguna
+                    </h4>
+                    <p class="text-xs text-slate-500 mb-2">Paste URL foto untuk masing-masing guru. Gambar akan langsung disimpan secara otomatis setiap kali Anda menempelkan URL.</p>
+                    <div id="config-user-photos-list" class="space-y-3 max-h-56 overflow-y-auto pr-2 custom-scrollbar">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- PENGATURAN INTEGRASI GAS -->
+                <div class="space-y-3 pt-4 border-t border-slate-100">
+                    <h4 class="font-bold text-slate-800 text-base mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                        Integrasi Google Apps Script
+                    </h4>
+                    <div class="p-4 bg-primary-50 border border-primary-200 text-primary-800 rounded-xl space-y-2">
+                        <p class="text-xs">Aktifkan <strong>Mode Produksi</strong> dengan memasukkan URL Google Apps Script Web App Anda:</p>
+                        <div class="flex flex-wrap items-center gap-3 mt-4">
+                            <select id="system-mode-select" class="bg-white border border-slate-300 text-slate-800 rounded-lg px-3 py-1.5 font-semibold text-xs" onchange="changeSystemMode(this.value)">
+                                <option value="demo">Mode Demo (LocalStorage)</option>
+                                <option value="production">Mode Produksi (Apps Script)</option>
+                            </select>
+                            <input type="text" id="production-url-input" class="flex-1 bg-white border border-slate-300 text-slate-800 rounded-lg px-3 py-1.5 text-xs outline-none focus:border-primary-500 min-w-[200px]" placeholder="https://script.google.com/macros/s/.../exec">
+                            <button onclick="saveProductionConfig()" class="px-3 py-1.5 bg-primary-600 text-white font-semibold text-xs rounded-lg hover:bg-primary-700">Simpan URL</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="bg-slate-100 px-6 py-4 flex justify-end border-t border-slate-200">
+                <button onclick="closeModal('modal-config')" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-sm transition-colors">Tutup Pengaturan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP SCRIPT -->
+    <script>
+        // --- KONFIGURASI TAMPILAN DAN PENYIMPANAN LOKAL ---
+        let APP_CONFIG = {
+            schoolName: localStorage.getItem('simm_school_name') || "MTsS WALI SONGO",
+            shortName: localStorage.getItem('simm_short_name') || "MTsS WALI SONGO",
+            logoEmoji: localStorage.getItem('simm_logo_emoji') || "🕌",
+            welcomeText: "Portal Layanan Administrasi & Monitoring Program Kerja Terpadu"
+        };
+
+        let state = {
+            systemMode: 'demo',
+            productionUrl: '',
+            currentUser: null,
+            users: [],
+            userPhotos: JSON.parse(localStorage.getItem('simm_user_photos')) || {}, // mapping ID guru ke URL fotonya
+            programKerja: [],
+            realisasi: [],
+            dokumen: [],
+            fileToUpload: null,
+            activeMenu: 'dashboard'
+        };
+
+        const DEFAULT_USERS = [
+            { id: 1, nama: "Sukardiono, S.Pd.I., M.Pd", jabatan: "Kepala Madrasah", username: "kepalaxxxx", role: "Admin" },
+            { id: 2, nama: "Muhammad Hendriawan, S.Pd.I", jabatan: "Waka Kurikulum", username: "kurikulumxxxx", role: "Kurikulum" },
+            { id: 3, nama: "Jamali, S.Pd.I", jabatan: "Waka Kesiswaan", username: "kesiswaanxxxx", role: "Kesiswaan" },
+            { id: 4, nama: "Ahmad Munawir, S.Pd", jabatan: "Waka Humas", username: "humasxxxx", role: "Humas" },
+            { id: 5, nama: "Wahid Helmi, S.Pd", jabatan: "Waka Sarpras", username: "sarprasxxxx", role: "Sarpras" },
+            { id: 6, nama: "Kurniyanto, S.Ag", jabatan: "Kepala Tata Usaha", username: "tuxxxx", role: "TU" },
+            { id: 7, nama: "Herwan Prayitno, S.Pd", jabatan: "Operator Madrasah", username: "operatorxxxx", role: "Operator" },
+            { id: 8, nama: "Dedi Akriyanto, S.Pd.I", jabatan: "Bendahara Keuangan", username: "bendaharaxxxx", role: "Bendahara" },
+            { id: 9, nama: "Ahmad Romli, S.Ag", jabatan: "Kepegawaian / GTK", username: "personaliaxxxx", role: "Personalia" }
+        ];
+
+        const DEFAULT_PROGRAM_KERJA = [
+            { id: 1, bidang: "Kurikulum", program: "Supervisi", kegiatan: "Supervisi Guru Kelas Ganjil", bulan: "Agustus", indikator: "Terlaksana 100%" },
+            { id: 2, bidang: "Kesiswaan", program: "Program OSIM", kegiatan: "Latihan Kepemimpinan Siswa (LDKS)", bulan: "September", indikator: "Terbentuk Pengurus Baru" },
+            { id: 3, bidang: "Kesiswaan", program: "Ekstrakurikuler", kegiatan: "Lomba Pramuka Penggalang", bulan: "Agustus", indikator: "Meraih Juara Umum" },
+            { id: 4, bidang: "Humas", program: "Kerja sama", kegiatan: "Penandatanganan MoU Puskesmas", bulan: "Juli", indikator: "MoU Selesai" },
+            { id: 5, bidang: "Sarpras", program: "Inventaris", kegiatan: "Pelabelan Barang Lab IPA", bulan: "Desember", indikator: "Terdata di SIMAK" },
+            { id: 6, bidang: "TU", program: "Surat masuk", kegiatan: "Pemberkasan Digital Buku Tamu", bulan: "September", indikator: "Tertata Rapi" },
+            { id: 7, bidang: "Operator", program: "Monitoring EMIS", kegiatan: "Sinkronisasi Semester Ganjil", bulan: "Oktober", indikator: "Hijau EMIS" },
+            { id: 8, bidang: "Bendahara", program: "RKAM", kegiatan: "Penyusunan Rencana Kerja & Anggaran", bulan: "Juli", indikator: "Disahkan Kepala Madrasah" },
+            { id: 9, bidang: "Personalia", program: "Data GTK", kegiatan: "Pembaruan Profil GTK Simpatika", bulan: "Agustus", indikator: "Selesai 100%" }
+        ];
+
+        const DEFAULT_REALISASI = [
+            { id: 1, programId: 1, tanggal: "2026-08-10", persentase: 100, status: "Selesai" },
+            { id: 2, programId: 3, tanggal: "2026-08-15", persentase: 40, status: "Berjalan" }
+        ];
+
+        const DEFAULT_DOKUMEN = [
+            { id: 1, programId: 1, namaFile: "Laporan_Supervisi_Agustus.pdf", linkDrive: "https://drive.google.com/drive" }
+        ];
+
+        // --- SISTEM PERBAIKAN OTORISASI GURU & PERAN MULTIPLE ---
+        function checkSectionAuthorization(bidang) {
+            const user = state.currentUser;
+            if (!user) return false;
+            
+            const roleStr = String(user.role || "").trim().toLowerCase();
+            const bidangStr = String(bidang || "").trim().toLowerCase();
+            
+            // Berikan hak akses penuh HANYA kepada Admin
+            if (roleStr === 'admin' || roleStr.includes('admin')) {
+                return true;
+            }
+            
+            // Cek jika jabatannya persis atau saling mengandung kata yang sama (misal Waka Humas -> Humas)
+            return roleStr === bidangStr || roleStr.includes(bidangStr) || bidangStr.includes(roleStr);
+        }
+
+        // Helper untuk mengecek apakah user memiliki salah satu dari daftar role yang diperbolehkan (Case-insensitive & Partial)
+        function userHasRole(user, allowedRoles) {
+            if (!user || !user.role) return false;
+            const userRoleLower = String(user.role).trim().toLowerCase();
+            return allowedRoles.some(role => {
+                const allowedRoleLower = String(role).trim().toLowerCase();
+                return userRoleLower === allowedRoleLower || 
+                       userRoleLower.includes(allowedRoleLower) || 
+                       allowedRoleLower.includes(userRoleLower);
+            });
+        }
+
+        async function callAppsScript(params, options = {}) {
+            if (state.systemMode !== 'production' || !state.productionUrl) return null;
+            const url = new URL(state.productionUrl);
+            Object.keys(params).forEach(key => url.searchParams.append(key, params[key]));
+            try {
+                const response = await fetch(url.toString(), { method: options.method || 'GET', ...options });
+                return await response.json();
+            } catch (error) {
+                console.error("CORS / Network Error:", error);
+                showToast("Koneksi Gagal", "Gagal menghubungi Apps Script.", "error");
+                throw error;
+            }
+        }
+
+        async function fetchProductionData() {
+            if (state.systemMode !== 'production' || !state.productionUrl) return;
+            try {
+                const res = await callAppsScript({ action: 'getPrograms' });
+                if (res && res.success) {
+                    state.programKerja = res.data.map(item => ({
+                        id: Number(item.id),
+                        bidang: item.bidang,
+                        program: item.program,
+                        kegiatan: item.kegiatan,
+                        bulan: item.bulan,
+                        indikator: item.indikator
+                    }));
+                    state.realisasi = res.data.map(item => ({
+                        id: Number(item.id),
+                        programId: Number(item.id),
+                        tanggal: item.realisasi.tanggal,
+                        persentase: Number(item.realisasi.persentase),
+                        status: item.realisasi.status
+                    }));
+                    state.dokumen = res.data.filter(item => item.dokumen).map(item => ({
+                        id: Number(item.id),
+                        programId: Number(item.id),
+                        namaFile: item.dokumen.namaFile,
+                        linkDrive: item.dokumen.linkDrive
+                    }));
+                }
+            } catch (err) {
+                showToast("Sinkronisasi Gagal", "Memuat data lokal karena kegagalan API.", "warning");
+            }
+        }
+
+        // --- SISTEM UPDATE LOGO ---
+        function renderLogoUI(logoValue) {
+            const isUrl = logoValue.startsWith('http') || logoValue.startsWith('data:image');
+            const logoContent = isUrl ? `<img src="${logoValue}" class="w-full h-full object-contain p-1">` : logoValue;
+            
+            document.getElementById('sidebar-logo-container').innerHTML = logoContent;
+            
+            const loginLogo = document.getElementById('login-logo-container');
+            if (loginLogo) {
+                loginLogo.innerHTML = logoContent;
+            }
+        }
+
+        function applyAppConfigUI() {
+            document.title = "SIMM - " + APP_CONFIG.schoolName;
+            document.getElementById('sidebar-school-name').innerText = APP_CONFIG.shortName;
+            document.getElementById('login-school-name').innerText = APP_CONFIG.schoolName;
+            document.getElementById('login-welcome-text').innerText = APP_CONFIG.welcomeText;
+            
+            renderLogoUI(APP_CONFIG.logoEmoji);
+            
+            // Set input value if exist
+            if (document.getElementById('config-school-name')) {
+                document.getElementById('config-school-name').value = APP_CONFIG.schoolName;
+                document.getElementById('config-short-name').value = APP_CONFIG.shortName;
+                document.getElementById('config-logo').value = APP_CONFIG.logoEmoji;
+            }
+        }
+
+        function saveAppConfig() {
+            const newName = document.getElementById('config-school-name').value.trim();
+            const newShort = document.getElementById('config-short-name').value.trim();
+            const newLogo = document.getElementById('config-logo').value.trim();
+
+            if (!newName || !newShort || !newLogo) {
+                showToast("Data Tidak Lengkap", "Semua kolom pengaturan tampilan harus diisi.", "error");
+                return;
+            }
+
+            APP_CONFIG.schoolName = newName;
+            APP_CONFIG.shortName = newShort;
+            APP_CONFIG.logoEmoji = newLogo;
+
+            localStorage.setItem('simm_school_name', newName);
+            localStorage.setItem('simm_short_name', newShort);
+            localStorage.setItem('simm_logo_emoji', newLogo);
+
+            applyAppConfigUI();
+            showToast("Berhasil", "Tampilan aplikasi telah diperbarui.");
+        }
+
+        // --- SISTEM UPDATE FOTO GURU ---
+        function saveUserPhoto(username, url) {
+            state.userPhotos[username] = url;
+            localStorage.setItem('simm_user_photos', JSON.stringify(state.userPhotos));
+            showToast("Foto Tersimpan", "Foto profil pengguna berhasil diperbarui.");
+            
+            // Refresh Sidebar Avatar if the photo edited belongs to currently logged in user
+            if(state.currentUser && state.currentUser.username === username) {
+                updateAvatarUI();
+            }
+            renderUserPhotoSettingsList(); // Update preview inside the modal
+        }
+
+        function renderUserPhotoSettingsList() {
+            const container = document.getElementById('config-user-photos-list');
+            if(!container) return;
+
+            container.innerHTML = state.users.map(u => {
+                const currentPhotoUrl = state.userPhotos[u.username] || '';
+                const fallbackAvatar = `<span class="text-sm font-bold text-primary-700">${u.nama.charAt(0)}</span>`;
+                const avatarContent = currentPhotoUrl 
+                    ? `<img src="${currentPhotoUrl}" class="w-full h-full object-cover" onerror="this.outerHTML='${fallbackAvatar}'">` 
+                    : fallbackAvatar;
+
+                return `
+                    <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            ${avatarContent}
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs font-bold text-slate-800">${u.nama} <span class="font-normal text-slate-500">(${u.jabatan})</span></p>
+                            <input type="text" placeholder="Paste URL Foto (https://...)" 
+                                   class="w-full text-xs p-1.5 mt-1.5 border border-slate-300 rounded focus:border-primary-500 outline-none" 
+                                   value="${currentPhotoUrl}" 
+                                   onchange="saveUserPhoto('${u.username}', this.value)">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateAvatarUI() {
+            const user = state.currentUser;
+            if (!user) return;
+
+            const photoUrl = state.userPhotos[user.username];
+            const imgEl = document.getElementById('user-avatar-img');
+            const textEl = document.getElementById('user-avatar-text');
+
+            if (photoUrl) {
+                imgEl.src = photoUrl;
+                imgEl.classList.remove('hidden');
+                textEl.classList.add('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                textEl.classList.remove('hidden');
+                textEl.innerText = user.nama.charAt(0);
+            }
+        }
+
+
+        function initDatabase() {
+            applyAppConfigUI();
+
+            state.systemMode = localStorage.getItem('simm_system_mode') || 'demo';
+            state.productionUrl = localStorage.getItem('simm_production_url') || '';
+            
+            document.getElementById('system-mode-select').value = state.systemMode;
+            document.getElementById('production-url-input').value = state.productionUrl;
+            
+            updateSystemModeUI();
+
+            if (!localStorage.getItem('simm_db_initialized')) {
+                localStorage.setItem('simm_users', JSON.stringify(DEFAULT_USERS));
+                localStorage.setItem('simm_program_kerja', JSON.stringify(DEFAULT_PROGRAM_KERJA));
+                localStorage.setItem('simm_realisasi', JSON.stringify(DEFAULT_REALISASI));
+                localStorage.setItem('simm_dokumen', JSON.stringify(DEFAULT_DOKUMEN));
+                localStorage.setItem('simm_db_initialized', 'true');
+            }
+            
+            state.users = JSON.parse(localStorage.getItem('simm_users'));
+            state.programKerja = JSON.parse(localStorage.getItem('simm_program_kerja'));
+            state.realisasi = JSON.parse(localStorage.getItem('simm_realisasi'));
+            state.dokumen = JSON.parse(localStorage.getItem('simm_dokumen'));
+            
+            const savedUser = sessionStorage.getItem('simm_current_user');
+            if (savedUser) {
+                state.currentUser = JSON.parse(savedUser);
+                enterApp();
+            } else {
+                showView('login');
+            }
+        }
+
+        function saveToLocalDB() {
+            if (state.systemMode === 'demo') {
+                localStorage.setItem('simm_program_kerja', JSON.stringify(state.programKerja));
+                localStorage.setItem('simm_realisasi', JSON.stringify(state.realisasi));
+                localStorage.setItem('simm_dokumen', JSON.stringify(state.dokumen));
+            }
+        }
+
+        function showToast(title, message, type = 'success') {
+            const toastContainer = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colorClasses = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            let iconSvg = '<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            
+            if (type === 'error') {
+                colorClasses = 'bg-red-50 text-red-800 border-red-200';
+                iconSvg = '<svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            } else if (type === 'warning') {
+                colorClasses = 'bg-amber-50 text-amber-800 border-amber-200';
+                iconSvg = '<svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
+            }
+
+            toast.className = `${colorClasses} border p-4 rounded-xl shadow-lg flex items-start gap-3 pointer-events-auto transition-all transform translate-y-5 opacity-0 max-w-sm duration-300`;
+            toast.innerHTML = `
+                ${iconSvg}
+                <div class="flex-1">
+                    <h5 class="font-bold text-sm">${title}</h5>
+                    <p class="text-xs mt-0.5">${message}</p>
+                </div>
+            `;
+            
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-5', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-[-20px]', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim();
+            const passwordInput = document.getElementById('login-password').value;
+
+            const submitBtn = event.target.querySelector('button[type="submit"]');
+            submitBtn.innerText = "Memverifikasi...";
+            submitBtn.disabled = true;
+
+            try {
+                if (state.systemMode === 'production') {
+                    const res = await callAppsScript({ action: 'login', username: usernameInput, password: passwordInput });
+                    if (res && res.success) {
+                        state.currentUser = res.user;
+                        sessionStorage.setItem('simm_current_user', JSON.stringify(res.user));
+                        showToast("Login Berhasil", `Selamat datang, ${res.user.nama} (${res.user.jabatan})`);
+                        await fetchProductionData();
+                        enterApp();
+                    } else {
+                        showToast("Login Gagal", res ? res.message : "Tidak dapat terhubung ke Google Sheets.", "error");
+                    }
+                } else {
+                    const user = state.users.find(u => u.username === usernameInput);
+                    if (user) {
+                        state.currentUser = user;
+                        sessionStorage.setItem('simm_current_user', JSON.stringify(user));
+                        showToast("Login Berhasil", `Selamat datang, ${user.nama} (${user.jabatan})`);
+                        enterApp();
+                    } else {
+                        showToast("Login Gagal", "Akun demo tidak ditemukan.", "error");
+                    }
+                }
+            } catch (err) {
+                showToast("Error", "Gagal memproses otentikasi login.", "error");
+            } finally {
+                submitBtn.innerText = "Masuk Ke Aplikasi";
+                submitBtn.disabled = false;
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            sessionStorage.removeItem('simm_current_user');
+            document.getElementById('sidebar').classList.add('hidden');
+            document.getElementById('main-header').classList.add('hidden');
+            showToast("Keluar", "Sesi Anda telah berakhir.");
+            showView('login');
+        }
+
+        function enterApp() {
+            document.getElementById('sidebar').classList.remove('hidden');
+            document.getElementById('sidebar').classList.add('flex');
+            document.getElementById('main-header').classList.remove('hidden');
+            
+            document.getElementById('user-display-name').innerText = state.currentUser.nama;
+            document.getElementById('user-display-role').innerText = state.currentUser.jabatan;
+            updateAvatarUI();
+
+            const configBtn = document.getElementById('config-gas-btn');
+            const roleLower = String(state.currentUser.role || "").trim().toLowerCase();
+            // Hanya Admin yang bisa melihat tombol Pengaturan & GAS
+            if (roleLower === 'admin' || roleLower.includes('admin')) {
+                configBtn.classList.remove('hidden');
+            } else {
+                configBtn.classList.add('hidden');
+            }
+
+            buildMenu();
+            showView('dashboard');
+        }
+
+        function buildMenu() {
+            const menuContainer = document.getElementById('nav-menu');
+            menuContainer.innerHTML = '';
+            const user = state.currentUser;
+            if (!user) return;
+
+            // Membatasi akses Operator hanya ke Dashboard, Operator, dan Rekap
+            const allMenus = [
+                { id: 'dashboard', text: 'Dashboard', roles: ['Admin', 'Kurikulum', 'Kesiswaan', 'Humas', 'Sarpras', 'TU', 'Operator', 'Bendahara', 'Personalia'], icon: '📊' },
+                { id: 'kurikulum', text: 'Kurikulum', roles: ['Admin', 'Kurikulum'], icon: '📖' },
+                { id: 'kesiswaan', text: 'Kesiswaan', roles: ['Admin', 'Kesiswaan'], icon: '🏃' },
+                { id: 'humas', text: 'Humas', roles: ['Admin', 'Humas'], icon: '🤝' },
+                { id: 'sarpras', text: 'Sarpras', roles: ['Admin', 'Sarpras'], icon: '🏫' },
+                { id: 'tu', text: 'Tata Usaha', roles: ['Admin', 'TU'], icon: '📁' },
+                { id: 'operator', text: 'Operator', roles: ['Admin', 'Operator'], icon: '💻' },
+                { id: 'bendahara', text: 'Bendahara', roles: ['Admin', 'Bendahara'], icon: '💰' },
+                { id: 'personalia', text: 'Personalia', roles: ['Admin', 'Personalia'], icon: '👤' },
+                { id: 'rekap', text: 'Rekap Laporan', roles: ['Admin', 'Kurikulum', 'Kesiswaan', 'Humas', 'Sarpras', 'TU', 'Operator', 'Bendahara', 'Personalia'], icon: '📄' }
+            ];
+
+            allMenus.forEach(m => {
+                if (userHasRole(user, m.roles)) {
+                    const activeClass = state.activeMenu === m.id ? 'bg-primary-700 text-white' : 'text-slate-300 hover:bg-slate-800';
+                    const item = document.createElement('button');
+                    item.className = `nav-link w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150 ${activeClass}`;
+                    item.dataset.view = m.id;
+                    item.onclick = () => showView(m.id);
+                    item.innerHTML = `<span>${m.icon}</span> <span>${m.text}</span>`;
+                    menuContainer.appendChild(item);
+                }
+            });
+        }
+
+        function showView(viewId) {
+            const views = ['login', 'dashboard', 'kurikulum', 'kesiswaan', 'humas', 'sarpras', 'tu', 'operator', 'bendahara', 'personalia', 'rekap'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            const activeEl = document.getElementById(`view-${viewId}`);
+            if (activeEl) activeEl.classList.remove('hidden');
+
+            if (viewId !== 'login') {
+                document.getElementById('current-page-title').innerText = viewId.charAt(0).toUpperCase() + viewId.slice(1);
+                state.activeMenu = viewId;
+                
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    if (link.dataset.view === viewId) {
+                        link.classList.add('bg-primary-700', 'text-white');
+                    } else {
+                        link.classList.remove('bg-primary-700', 'text-white');
+                    }
+                });
+
+                loadViewData(viewId);
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+            if (!sidebar.classList.contains('hidden')) sidebar.classList.add('flex');
+        }
+
+        function loadViewData(viewId) {
+            if (viewId === 'dashboard') renderDashboard();
+            else if (viewId === 'kurikulum') renderKurikulumTable();
+            else if (viewId === 'kesiswaan') renderKesiswaanSection();
+            else if (viewId === 'humas') renderHumasSection();
+            else if (viewId === 'sarpras') renderSarprasSection();
+            else if (viewId === 'tu') renderTUSection();
+            else if (viewId === 'operator') renderOperatorSection();
+            else if (viewId === 'bendahara') renderBendaharaSection();
+            else if (viewId === 'personalia') renderPersonaliaSection();
+            else if (viewId === 'rekap') renderRekapTable();
+        }
+
+        let dashboardChartInstance = null;
+        function renderDashboard() {
+            const filterTahunSelect = document.getElementById('filter-db-tahun');
+            if (filterTahunSelect && filterTahunSelect.options.length <= 1) {
+                const currentYr = new Date().getFullYear().toString();
+                const opt = document.createElement('option');
+                opt.value = currentYr;
+                opt.innerText = currentYr;
+                filterTahunSelect.appendChild(opt);
+                filterTahunSelect.value = currentYr;
+            }
+
+            const user = state.currentUser;
+            let filteredPrograms = state.programKerja;
+
+            const descEl = document.getElementById('dashboard-scope-desc');
+            const chartTitleEl = document.getElementById('chart-title');
+            const roleLower = String(user.role || "").trim().toLowerCase();
+            const isAdmin = roleLower === 'admin' || roleLower.includes('admin');
+            
+            if (!isAdmin) {
+                filteredPrograms = filteredPrograms.filter(p => {
+                    const bidangStr = p.bidang.toLowerCase();
+                    return roleLower.includes(bidangStr) || bidangStr.includes(roleLower);
+                });
+                descEl.innerHTML = `Menampilkan analisis kinerja khusus bidang <strong class="text-primary-600">${user.role}</strong> sesuai hak akses Anda.`;
+                chartTitleEl.innerText = `Grafik Capaian Kinerja Bidang ${user.role} (%)`;
+            } else {
+                descEl.innerText = "Saring ringkasan capaian kinerja dan grafik berdasarkan periode tertentu.";
+                chartTitleEl.innerText = "Grafik Capaian Kinerja per Bidang (%)";
+            }
+
+            const selBulan = document.getElementById('filter-db-bulan').value;
+            if (selBulan !== "Semua") {
+                filteredPrograms = filteredPrograms.filter(p => p.bulan.toLowerCase() === selBulan.toLowerCase());
+            }
+
+            const mappedPrograms = filteredPrograms.map(p => {
+                const real = state.realisasi.find(r => r.programId === p.id) || { tanggal: "-", persentase: 0, status: "Belum Dimulai" };
+                const doc = state.dokumen.find(d => d.programId === p.id) || null;
+                return { ...p, realisasi: real, dokumen: doc };
+            });
+
+            const totalProg = mappedPrograms.length;
+            const selesaiProg = mappedPrograms.filter(mp => mp.realisasi.status === 'Selesai').length;
+            const berjalanProg = mappedPrograms.filter(mp => mp.realisasi.status === 'Berjalan').length;
+            
+            let averageCapaian = 0;
+            if (totalProg > 0) {
+                const totalPersen = mappedPrograms.reduce((acc, curr) => acc + Number(curr.realisasi.persentase), 0);
+                averageCapaian = Math.round(totalPersen / totalProg);
+            }
+
+            document.getElementById('stat-total-prog').innerText = totalProg;
+            document.getElementById('stat-selesai-prog').innerText = selesaiProg;
+            document.getElementById('stat-berjalan-prog').innerText = berjalanProg;
+            document.getElementById('stat-capaian-rate').innerText = `${averageCapaian}%`;
+
+            const recentList = document.getElementById('recent-activities-list');
+            recentList.innerHTML = '';
+            const recentDocs = mappedPrograms.filter(mp => mp.dokumen).slice(0, 5);
+
+            if (recentDocs.length === 0) {
+                recentList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada aktivitas dokumen terbaru.</p>`;
+            } else {
+                recentDocs.forEach(mp => {
+                    const doc = mp.dokumen;
+                    const item = document.createElement('div');
+                    item.className = 'p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs flex justify-between items-center';
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-slate-800">${doc.namaFile}</p>
+                            <p class="text-[10px] text-slate-500">Program: ${mp.program} (${mp.bidang})</p>
+                        </div>
+                        <a href="${doc.linkDrive}" target="_blank" class="text-primary-600 font-semibold hover:underline">Download</a>
+                    `;
+                    recentList.appendChild(item);
+                });
+            }
+
+            const defaultBidangList = ['Kurikulum', 'Kesiswaan', 'Humas', 'Sarpras', 'TU', 'Operator', 'Bendahara', 'Personalia'];
+            let bidangList = [];
+            if (isAdmin) {
+                bidangList = defaultBidangList;
+            } else {
+                const matchedBidang = defaultBidangList.find(b => roleLower.includes(b.toLowerCase()) || b.toLowerCase().includes(roleLower)) || user.role;
+                bidangList = [matchedBidang];
+            }
+
+            const dataPersenPerBidang = bidangList.map(bid => {
+                const progs = state.programKerja.filter(p => p.bidang === bid);
+                if (progs.length === 0) return 0;
+                const total = progs.reduce((acc, curr) => {
+                    const r = state.realisasi.find(real => real.programId === curr.id) || { persentase: 0 };
+                    return acc + Number(r.persentase);
+                }, 0);
+                return Math.round(total / progs.length);
+            });
+
+            const ctx = document.getElementById('chartCapaianBidang').getContext('2d');
+            if (dashboardChartInstance) dashboardChartInstance.destroy();
+
+            dashboardChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: bidangList,
+                    datasets: [{
+                        label: 'Rata-rata Capaian (%)',
+                        data: dataPersenPerBidang,
+                        backgroundColor: 'rgba(5, 150, 105, 0.2)',
+                        borderColor: 'rgb(5, 150, 105)',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 100 } }
+                }
+            });
+        }
+
+        // PERBAIKAN BUG KARAKTER KHUSUS PADA TOMBOL & OTORISASI
+        function renderKurikulumTable() {
+            const tableBody = document.getElementById('table-kurikulum-body');
+            tableBody.innerHTML = '';
+            let listKurikulum = state.programKerja.filter(p => p.bidang === 'Kurikulum');
+
+            const searchInput = document.getElementById('search-kurikulum');
+            if (searchInput && searchInput.value.trim() !== "") {
+                const query = searchInput.value.toLowerCase();
+                listKurikulum = listKurikulum.filter(p => 
+                    p.program.toLowerCase().includes(query) || 
+                    p.kegiatan.toLowerCase().includes(query) || 
+                    p.indikator.toLowerCase().includes(query)
+                );
+            }
+
+            const addBtn = document.getElementById('add-btn-kurikulum');
+            if (checkSectionAuthorization('Kurikulum')) {
+                addBtn.classList.remove('hidden');
+            } else {
+                addBtn.classList.add('hidden');
+            }
+
+            if (listKurikulum.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="7" class="px-6 py-10 text-center text-sm text-slate-500">Tidak ada program kerja kurikulum yang cocok.</td></tr>`;
+                return;
+            }
+
+            listKurikulum.forEach(p => {
+                const real = state.realisasi.find(r => r.programId === p.id) || { tanggal: '-', persentase: 0, status: 'Belum Dimulai' };
+                const isAuthorized = checkSectionAuthorization('Kurikulum');
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-slate-50 transition-colors text-sm';
+                
+                let actionButtons = '';
+                if (isAuthorized) {
+                    actionButtons = `
+                        <button onclick="openEditProgramModal(${p.id})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="Edit Program">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                        <button onclick="openDeleteModal(${p.id})" class="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Hapus Program">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                        <button onclick="openRealisasiModal(${p.id})" class="px-2.5 py-1.5 bg-slate-900 text-white rounded text-xs hover:bg-slate-800">Realisasikan</button>
+                    `;
+                } else {
+                    actionButtons = `<span class="text-xs text-slate-400 italic">Hanya Lihat</span>`;
+                }
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-bold">${p.id}</td>
+                    <td class="px-6 py-4 font-semibold">${p.program}</td>
+                    <td class="px-6 py-4">${p.kegiatan}</td>
+                    <td class="px-6 py-4">${p.bulan}</td>
+                    <td class="px-6 py-4">${p.indikator}</td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 text-xs font-semibold bg-emerald-100 text-emerald-800 rounded-full">${real.status} (${real.persentase}%)</span></td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            ${actionButtons}
+                        </div>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // --- SISTEM RENDER BIDANG GURU DENGAN INTEGRASI SCROLLBAR & FILTER PENCARIAN ---
+        function generateBidangViewList(bidang, elementsMap) {
+            let progs = state.programKerja.filter(p => p.bidang === bidang);
+            
+            const searchInput = document.getElementById(`search-${bidang.toLowerCase()}`);
+            if (searchInput && searchInput.value.trim() !== "") {
+                const query = searchInput.value.toLowerCase();
+                progs = progs.filter(p => 
+                    p.program.toLowerCase().includes(query) || 
+                    p.kegiatan.toLowerCase().includes(query) || 
+                    p.indikator.toLowerCase().includes(query)
+                );
+            }
+
+            const addBtn = document.getElementById(`add-btn-${bidang.toLowerCase()}`);
+            if (addBtn) {
+                if (checkSectionAuthorization(bidang)) {
+                    addBtn.classList.remove('hidden');
+                } else {
+                    addBtn.classList.add('hidden');
+                }
+            }
+
+            Object.values(elementsMap).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = '';
+            });
+
+            progs.forEach(p => {
+                const containerId = elementsMap[p.program];
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                const real = state.realisasi.find(r => r.programId === p.id) || { tanggal: '-', persentase: 0, status: 'Belum Dimulai' };
+                const isAuthorized = checkSectionAuthorization(bidang);
+
+                const card = document.createElement('div');
+                card.className = 'p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2 hover:border-slate-300 transition-all';
+
+                let actionUi = '';
+                if (isAuthorized) {
+                    actionUi = `
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="openEditProgramModal(${p.id})" class="text-blue-500 hover:text-blue-700 p-0.5 rounded" title="Edit">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button onclick="openDeleteModal(${p.id})" class="text-red-500 hover:text-red-700 p-0.5 rounded" title="Hapus">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                let updateButtonUi = '';
+                if (isAuthorized) {
+                    updateButtonUi = `<button onclick="openRealisasiModal(${p.id})" class="px-2 py-1 bg-slate-900 text-white rounded text-[10px] hover:bg-slate-800 transition-colors">Update</button>`;
+                }
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <h5 class="font-semibold text-slate-800 text-xs leading-tight">${p.kegiatan}</h5>
+                        ${actionUi}
+                    </div>
+                    <div class="mt-1"><span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 text-emerald-800">${real.status}</span></div>
+                    <div class="flex justify-between text-[10px] text-slate-500 border-t pt-1 mt-1">
+                        <span>Capaian: ${real.persentase}%</span>
+                        <span>Target: ${p.indikator}</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2">
+                        <span class="text-[9px] text-slate-400">Bulan: ${p.bulan}</span>
+                        ${updateButtonUi}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            Object.entries(elementsMap).forEach(([kategori, id]) => {
+                const container = document.getElementById(id);
+                if (container && container.children.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada program.</p>`;
+                }
+            });
+        }
+
+        function renderKesiswaanSection() { generateBidangViewList('Kesiswaan', { 'Program OSIM': 'list-osim', 'Ekstrakurikuler': 'list-ekstra', 'Prestasi': 'list-prestasi', 'Lainnya': 'list-kesiswaan-lainnya' }); }
+        function renderHumasSection() { generateBidangViewList('Humas', { 'Kerja sama': 'list-kerjasama', 'Dokumentasi': 'list-dokumentasi', 'Lainnya': 'list-humas-lainnya' }); }
+        function renderSarprasSection() { generateBidangViewList('Sarpras', { 'Inventaris': 'list-inventaris', 'Pemeliharaan': 'list-pemeliharaan', 'Lainnya': 'list-sarpras-lainnya' }); }
+        function renderTUSection() { generateBidangViewList('TU', { 'Surat masuk': 'list-surat-masuk', 'Surat keluar': 'list-surat-keluar', 'Buku induk siswa': 'list-buku-induk', 'Lainnya': 'list-tu-lainnya' }); }
+        function renderOperatorSection() { generateBidangViewList('Operator', { 'Monitoring EMIS': 'list-emis', 'SIMPATIKA': 'list-simpatika', 'ARD': 'list-ard', 'Lainnya': 'list-operator-lainnya' }); }
+        function renderBendaharaSection() { generateBidangViewList('Bendahara', { 'RKAM': 'list-rkam', 'BOS': 'list-bos', 'SPJ': 'list-spj', 'Lainnya': 'list-bendahara-lainnya' }); }
+        function renderPersonaliaSection() { generateBidangViewList('Personalia', { 'Data GTK': 'list-gtk', 'Absensi': 'list-absensi', 'SKP': 'list-skp', 'Lainnya': 'list-personalia-lainnya' }); }
+
+        // --- SISTEM REKAP & LAPORAN ---
+        function renderRekapTable() {
+            const tbody = document.getElementById('table-rekap-body');
+            tbody.innerHTML = '';
+            
+            const bulanFilter = document.getElementById('filter-rekap-bulan').value;
+            const bidangSelect = document.getElementById('filter-rekap-bidang');
+            const user = state.currentUser;
+            const roleLower = String(user.role || "").trim().toLowerCase();
+            const isAdmin = roleLower === 'admin' || roleLower.includes('admin');
+
+            // Kunci filter "Bidang" jika pengguna bukan Admin (hanya bisa melihat bidangnya sendiri)
+            if (!isAdmin) {
+                const defaultBidangs = ['Kurikulum', 'Kesiswaan', 'Humas', 'Sarpras', 'TU', 'Operator', 'Bendahara', 'Personalia'];
+                const matchedBidang = defaultBidangs.find(b => roleLower.includes(b.toLowerCase()) || b.toLowerCase().includes(roleLower)) || user.role;
+                bidangSelect.value = matchedBidang;
+                bidangSelect.disabled = true;
+            } else {
+                bidangSelect.disabled = false;
+            }
+
+            const currentBidangFilter = bidangSelect.value;
+            let filtered = state.programKerja;
+            
+            if (currentBidangFilter !== 'Semua') {
+                filtered = filtered.filter(p => p.bidang.toLowerCase() === currentBidangFilter.toLowerCase());
+            }
+            if (bulanFilter !== 'Semua') {
+                filtered = filtered.filter(p => p.bulan.toLowerCase() === bulanFilter.toLowerCase());
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-10 text-center text-sm text-slate-500">Data rekap tidak ditemukan.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((p, index) => {
+                const real = state.realisasi.find(r => r.programId === p.id) || { persentase: 0, status: 'Belum Dimulai' };
+                let statusColor = 'text-slate-600 bg-slate-100';
+                if(real.status === 'Selesai') statusColor = 'text-emerald-800 bg-emerald-100';
+                else if(real.status === 'Berjalan') statusColor = 'text-amber-800 bg-amber-100';
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-slate-50 transition-colors text-sm';
+                row.innerHTML = `
+                    <td class="px-4 py-3 border-r border-slate-200 text-center">${index + 1}</td>
+                    <td class="px-4 py-3 border-r border-slate-200 font-semibold">${p.bidang}</td>
+                    <td class="px-4 py-3 border-r border-slate-200">${p.program}</td>
+                    <td class="px-4 py-3 border-r border-slate-200">${p.kegiatan}</td>
+                    <td class="px-4 py-3 border-r border-slate-200">${p.bulan}</td>
+                    <td class="px-4 py-3 border-r border-slate-200 text-xs">${p.indikator}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 text-xs font-semibold rounded-md ${statusColor}">
+                            ${real.status} (${real.persentase}%)
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function downloadCSV() {
+            const bulanFilter = document.getElementById('filter-rekap-bulan').value;
+            const bidangFilter = document.getElementById('filter-rekap-bidang').value;
+            let filtered = state.programKerja;
+            
+            if (bidangFilter !== 'Semua') {
+                filtered = filtered.filter(p => p.bidang.toLowerCase() === bidangFilter.toLowerCase());
+            }
+            if (bulanFilter !== 'Semua') {
+                filtered = filtered.filter(p => p.bulan.toLowerCase() === bulanFilter.toLowerCase());
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            // Header
+            csvContent += "No,Bidang,Kategori/Program,Kegiatan Detail,Target Bulan,Indikator Terlaksana,Status,Persentase\n";
+
+            filtered.forEach((p, index) => {
+                const real = state.realisasi.find(r => r.programId === p.id) || { persentase: 0, status: 'Belum Dimulai' };
+                // Format agar tidak terpotong saat menggunakan koma di excel
+                const row = [
+                    index + 1,
+                    `"${p.bidang}"`,
+                    `"${p.program}"`,
+                    `"${p.kegiatan}"`,
+                    `"${p.bulan}"`,
+                    `"${p.indikator}"`,
+                    `"${real.status}"`,
+                    `"${real.persentase}%"`
+                ].join(",");
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Rekap_Program_Kerja_${bidangFilter}_${bulanFilter}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Berhasil", "File CSV (Excel) sedang diunduh.");
+        }
+
+        function printRekap() {
+            document.getElementById('print-title-school').innerText = APP_CONFIG.schoolName;
+            
+            const bulan = document.getElementById('filter-rekap-bulan').value;
+            const bidang = document.getElementById('filter-rekap-bidang').value;
+            
+            let subtitle = "";
+            if (bidang !== "Semua") subtitle += `Bidang: ${bidang} | `;
+            subtitle += `Periode: ${bulan === "Semua" ? "Seluruh Bulan" : bulan}`;
+            
+            document.getElementById('print-subtitle').innerText = subtitle;
+            
+            window.print();
+        }
+
+        function openAddProgramModal(bidang) {
+            document.getElementById('modal-program-title').innerText = "Tambah Program Kerja Baru";
+            document.getElementById('form-program-id').value = '';
+            document.getElementById('form-program-kegiatan').value = '';
+            document.getElementById('form-program-indikator').value = '';
+            document.getElementById('form-program-bulan').value = 'Juli';
+
+            document.getElementById('form-program-bidang').value = bidang;
+            document.getElementById('form-program-bidang-display').value = bidang;
+            const nameSelect = document.getElementById('form-program-nama');
+            nameSelect.innerHTML = '';
+
+            const categories = {
+                'Kurikulum': ['Supervisi', 'KBM', 'Asesmen', 'Lainnya'],
+                'Kesiswaan': ['Program OSIM', 'Ekstrakurikuler', 'Prestasi', 'Lainnya'],
+                'Humas': ['Kerja sama', 'Dokumentasi', 'Lainnya'],
+                'Sarpras': ['Inventaris', 'Pemeliharaan', 'Lainnya'],
+                'TU': ['Surat masuk', 'Surat keluar', 'Buku induk siswa', 'Lainnya'],
+                'Operator': ['Monitoring EMIS', 'SIMPATIKA', 'ARD', 'Lainnya'],
+                'Bendahara': ['RKAM', 'BOS', 'SPJ', 'Lainnya'],
+                'Personalia': ['Data GTK', 'Absensi', 'SKP', 'Lainnya']
+            };
+
+            const options = categories[bidang] || ['Lainnya'];
+            options.forEach(opt => {
+                const o = document.createElement('option');
+                o.value = opt;
+                o.innerText = opt;
+                nameSelect.appendChild(o);
+            });
+
+            document.getElementById('modal-add-program').classList.remove('hidden');
+            document.getElementById('modal-add-program').classList.add('flex');
+        }
+
+        function openEditProgramModal(id) {
+            const prog = state.programKerja.find(p => p.id === id);
+            if (!prog) return;
+
+            document.getElementById('modal-program-title').innerText = "Edit Program Kerja";
+            document.getElementById('form-program-id').value = prog.id;
+            document.getElementById('form-program-bidang').value = prog.bidang;
+            document.getElementById('form-program-bidang-display').value = prog.bidang;
+
+            const nameSelect = document.getElementById('form-program-nama');
+            nameSelect.innerHTML = '';
+            const categories = {
+                'Kurikulum': ['Supervisi', 'KBM', 'Asesmen', 'Lainnya'],
+                'Kesiswaan': ['Program OSIM', 'Ekstrakurikuler', 'Prestasi', 'Lainnya'],
+                'Humas': ['Kerja sama', 'Dokumentasi', 'Lainnya'],
+                'Sarpras': ['Inventaris', 'Pemeliharaan', 'Lainnya'],
+                'TU': ['Surat masuk', 'Surat keluar', 'Buku induk siswa', 'Lainnya'],
+                'Operator': ['Monitoring EMIS', 'SIMPATIKA', 'ARD', 'Lainnya'],
+                'Bendahara': ['RKAM', 'BOS', 'SPJ', 'Lainnya'],
+                'Personalia': ['Data GTK', 'Absensi', 'SKP', 'Lainnya']
+            };
+
+            const options = categories[prog.bidang] || ['Lainnya'];
+            options.forEach(opt => {
+                const o = document.createElement('option');
+                o.value = opt;
+                o.innerText = opt;
+                nameSelect.appendChild(o);
+            });
+
+            document.getElementById('form-program-nama').value = prog.program;
+            document.getElementById('form-program-kegiatan').value = prog.kegiatan;
+            document.getElementById('form-program-bulan').value = prog.bulan;
+            document.getElementById('form-program-indikator').value = prog.indikator;
+
+            document.getElementById('modal-add-program').classList.remove('hidden');
+            document.getElementById('modal-add-program').classList.add('flex');
+        }
+
+        async function handleSaveProgram(event) {
+            event.preventDefault();
+            const idInput = document.getElementById('form-program-id').value;
+            const bidang = document.getElementById('form-program-bidang').value;
+            const namaProg = document.getElementById('form-program-nama').value;
+            const kegiatan = document.getElementById('form-program-kegiatan').value;
+            const bulan = document.getElementById('form-program-bulan').value;
+            const indikator = document.getElementById('form-program-indikator').value;
+
+            if (!checkSectionAuthorization(bidang)) {
+                showToast("Ditolak", "Anda tidak memiliki wewenang mengedit bidang ini.", "error");
+                return;
+            }
+
+            if (state.systemMode === 'production') {
+                const action = idInput ? 'editProgram' : 'addProgram';
+                const payload = {
+                    action,
+                    id: idInput || '',
+                    bidang,
+                    program: namaProg,
+                    kegiatan,
+                    bulan,
+                    indikator
+                };
+                
+                try {
+                    const res = await callAppsScript(payload);
+                    if (res && res.success) {
+                        showToast("Berhasil", "Berhasil disinkronkan ke Google Sheets.");
+                        await fetchProductionData();
+                    } else {
+                        showToast("Gagal API", res.message || "Gagal mengolah program.", "error");
+                    }
+                } catch (err) {
+                    showToast("Error Koneksi", "Gagal menghubungi Apps Script", "error");
+                }
+            } else {
+                if (idInput) {
+                    const id = Number(idInput);
+                    const index = state.programKerja.findIndex(p => p.id === id);
+                    if (index !== -1) {
+                        state.programKerja[index] = { ...state.programKerja[index], bidang, program: namaProg, kegiatan, bulan, indikator };
+                        saveToLocalDB();
+                        showToast("Program Diperbarui", "Data program kerja berhasil diubah.");
+                    }
+                } else {
+                    const newId = state.programKerja.length === 0 ? 1 : Math.max(...state.programKerja.map(p => p.id)) + 1;
+                    const newProg = { id: newId, bidang, program: namaProg, kegiatan, bulan, indikator };
+                    state.programKerja.push(newProg);
+                    saveToLocalDB();
+                    showToast("Program Disimpan", "Sukses mendaftarkan program kerja baru secara lokal.");
+                }
+            }
+            
+            closeModal('modal-add-program');
+            loadViewData(state.activeMenu);
+        }
+
+        function openDeleteModal(id) {
+            const prog = state.programKerja.find(p => p.id === id);
+            if (!prog) return;
+
+            document.getElementById('delete-program-id').value = id;
+            document.getElementById('delete-program-name').innerText = prog.kegiatan;
+            document.getElementById('modal-delete').classList.remove('hidden');
+            document.getElementById('modal-delete').classList.add('flex');
+        }
+
+        async function confirmDeleteProgram() {
+            const id = Number(document.getElementById('delete-program-id').value);
+            const targetProg = state.programKerja.find(p => p.id === id);
+            
+            if (targetProg && !checkSectionAuthorization(targetProg.bidang)) {
+                showToast("Akses Ditolak", "Anda tidak berhak menghapus data bidang ini.", "error");
+                return;
+            }
+
+            if (state.systemMode === 'production') {
+                try {
+                    const res = await callAppsScript({ action: 'deleteProgram', id });
+                    if (res && res.success) {
+                        showToast("Berhasil", "Dihapus dari Google Sheets.");
+                        await fetchProductionData();
+                    } else {
+                        showToast("Gagal", "Google Sheets menolak instruksi.", "error");
+                    }
+                } catch (e) {
+                    showToast("Error", "Gagal sinkronisasi data hapus.", "error");
+                }
+            } else {
+                state.programKerja = state.programKerja.filter(p => p.id !== id);
+                state.realisasi = state.realisasi.filter(r => r.programId !== id);
+                state.dokumen = state.dokumen.filter(d => d.programId !== id);
+                saveToLocalDB();
+                showToast("Berhasil Dihapus", "Program kerja beserta data realisasinya telah dihapus.");
+            }
+            
+            closeModal('modal-delete');
+            loadViewData(state.activeMenu);
+        }
+
+        function openRealisasiModal(id) {
+            const prog = state.programKerja.find(p => p.id === id);
+            if (!prog) return;
+
+            document.getElementById('form-realisasi-program-id').value = id;
+            document.getElementById('realisasi-program-title').innerText = prog.kegiatan;
+            document.getElementById('form-realisasi-tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('form-realisasi-persentase').value = '100';
+            
+            state.fileToUpload = null;
+            document.getElementById('form-realisasi-file').value = "";
+            document.getElementById('file-upload-status').innerText = "PDF atau Gambar hingga 5MB";
+
+            document.getElementById('modal-realisasi').classList.remove('hidden');
+            document.getElementById('modal-realisasi').classList.add('flex');
+        }
+
+        function handleFileSelected(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            if (file.size > 5 * 1024 * 1024) {
+                showToast("File Terlalu Besar", "Ukuran file tidak boleh lebih dari 5MB.", "warning");
+                input.value = "";
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.fileToUpload = { 
+                    name: file.name, 
+                    data: e.target.result 
+                };
+                document.getElementById('file-upload-status').innerText = `${file.name} (Siap Diunggah)`;
+            };
+            reader.onerror = function() {
+                showToast("Error", "Gagal memproses berkas yang dipilih.", "error");
+            }
+            reader.readAsDataURL(file);
+        }
+
+        async function handleSaveRealisasi(event) {
+            event.preventDefault();
+            const programId = Number(document.getElementById('form-realisasi-program-id').value);
+            const tanggal = document.getElementById('form-realisasi-tanggal').value;
+            const persentase = Number(document.getElementById('form-realisasi-persentase').value);
+            const status = document.getElementById('form-realisasi-status').value;
+
+            const targetProg = state.programKerja.find(p => p.id === programId);
+            if (targetProg && !checkSectionAuthorization(targetProg.bidang)) {
+                showToast("Ditolak", "Anda tidak berhak menginput realisasi bidang ini.", "error");
+                return;
+            }
+
+            const submitBtn = event.target.querySelector('button[type="submit"]');
+            
+            if (state.systemMode === 'production') {
+                const payload = {
+                    action: "saveRealisasi",
+                    programId,
+                    tanggal,
+                    persentase,
+                    status,
+                    fileData: state.fileToUpload ? state.fileToUpload.data : "",
+                    fileName: state.fileToUpload ? state.fileToUpload.name : ""
+                };
+
+                try {
+                    submitBtn.innerText = "Mengunggah...";
+                    submitBtn.disabled = true;
+
+                    const res = await fetch(state.productionUrl, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const responseData = await res.json();
+                    
+                    if (responseData && responseData.success) {
+                        showToast("Berhasil", "Realisasi dan dokumen berhasil disimpan di Google Drive & Sheets.");
+                    } else {
+                        showToast("Peringatan", responseData.message || "Server tidak merespons sukses.", "warning");
+                    }
+                    
+                    await fetchProductionData();
+                    loadViewData(state.activeMenu);
+                } catch (e) {
+                    showToast("Error Koneksi", "Gagal mengirim data. Pastikan Apps Script di-deploy dengan benar.", "error");
+                } finally {
+                    submitBtn.innerText = "Simpan Realisasi";
+                    submitBtn.disabled = false;
+                    closeModal('modal-realisasi');
+                }
+            } else {
+                let realIndex = state.realisasi.findIndex(r => r.programId === programId);
+                if (realIndex !== -1) {
+                    state.realisasi[realIndex].tanggal = tanggal;
+                    state.realisasi[realIndex].persentase = persentase;
+                    state.realisasi[realIndex].status = status;
+                } else {
+                    const newId = state.realisasi.length === 0 ? 1 : Math.max(...state.realisasi.map(r => r.id)) + 1;
+                    state.realisasi.push({ id: newId, programId, tanggal, persentase, status });
+                }
+
+                if (state.fileToUpload) {
+                    let docIndex = state.dokumen.findIndex(d => d.programId === programId);
+                    if (docIndex !== -1) {
+                        state.dokumen[docIndex].namaFile = state.fileToUpload.name;
+                    } else {
+                        const newId = state.dokumen.length === 0 ? 1 : Math.max(...state.dokumen.map(d => d.id)) + 1;
+                        state.dokumen.push({ id: newId, programId, namaFile: state.fileToUpload.name, linkDrive: "https://drive.google.com/drive" });
+                    }
+                }
+
+                saveToLocalDB();
+                showToast("Realisasi Tersimpan", "Metrik capaian program kerja berhasil diperbarui.");
+                closeModal('modal-realisasi');
+                loadViewData(state.activeMenu);
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function openConfigModal() {
+            const roleLower = String(state.currentUser.role || "").trim().toLowerCase();
+            if (roleLower !== 'admin' && !roleLower.includes('admin')) {
+                showToast("Akses Terbatas", "Hanya akun Administrator yang dapat memodifikasi konfigurasi sistem.", "error");
+                return;
+            }
+            renderUserPhotoSettingsList(); 
+            document.getElementById('modal-config').classList.remove('hidden');
+            document.getElementById('modal-config').classList.add('flex');
+        }
+
+        function changeSystemMode(value) {
+            document.getElementById('production-url-input').disabled = (value === 'demo');
+        }
+
+        function saveProductionConfig() {
+            const mode = document.getElementById('system-mode-select').value;
+            const url = document.getElementById('production-url-input').value.trim();
+
+            if (mode === 'production' && !url) {
+                showToast("URL Kosong", "Masukkan URL Apps Script Web App terlebih dahulu.", "error");
+                return;
+            }
+
+            state.systemMode = mode;
+            state.productionUrl = url;
+            localStorage.setItem('simm_system_mode', mode);
+            localStorage.setItem('simm_production_url', url);
+
+            updateSystemModeUI();
+            closeModal('modal-config');
+            showToast("Konfigurasi Diperbarui", `Mode dialihkan ke: ${mode}`);
+            
+            if (mode === 'production') {
+                fetchProductionData().then(() => {
+                    if (state.currentUser) showView(state.activeMenu);
+                });
+            }
+        }
+
+        function updateSystemModeUI() {
+            const indicator = document.getElementById('system-mode-indicator');
+            if (state.systemMode === 'demo') {
+                indicator.className = "flex items-center gap-2 px-3.5 py-1.5 bg-yellow-50 text-yellow-800 text-xs font-semibold rounded-full border border-yellow-200 shadow-sm";
+                indicator.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse"></span><span>Mode Demo (LocalStorage)</span>`;
+            } else {
+                indicator.className = "flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-full border border-emerald-200 shadow-sm";
+                indicator.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Mode Produksi Terhubung</span>`;
+            }
+        }
+
+        window.onload = function() {
+            initDatabase();
+        };
+    </script>
+</body>
+</html>
